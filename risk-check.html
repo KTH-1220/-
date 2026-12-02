@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ko">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>연금 코파일럿 | 위험자산 한도 점검</title><style>:root{color-scheme:light;--ink:#142842;--muted:#50627a;--line:#d6e1e9;--blue:#143e63;--base:#f1f6f8;font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--base);color:var(--ink);line-height:1.55}
+.wrap{width:min(1120px,calc(100% - 52px));margin:auto}header{background:white;border-bottom:1px solid var(--line)}
+.nav{display:flex;justify-content:space-between;align-items:center;min-height:58px}
+a{color:var(--blue);text-underline-offset:.2em}:focus-visible{outline:3px solid #08757d;outline-offset:3px}
+.intro{padding:28px 0 22px}.intro p{color:var(--muted)}.intro .eyebrow{font-weight:800;color:#086b60}
+h1,h2,p{margin:0}h1{font-size:clamp(1.75rem,4vw,2.65rem);line-height:1.25;margin:.16em 0 .25em;letter-spacing:-.05em}h2{font-size:1.15rem}
+.grid{display:grid;grid-template-columns:1.12fr 1fr;gap:14px}
+.panel{border:1px solid var(--line);border-radius:15px;padding:20px;background:white;min-width:0;box-shadow:0 6px 24px #172f460a}
+button,input,select{font:inherit;border:1px solid #afc0ce;border-radius:8px;padding:7px 10px;color:var(--ink);background:white;min-height:41px}
+button{cursor:pointer;font-weight:700}button:hover,button[aria-pressed=true]{background:#e2f1ed;border-color:#93bab0;color:#0c5d52}
+.primary{background:var(--blue);color:white;border-color:var(--blue)}.primary:hover{background:#205784;color:white}
+.choices,.links{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.choices button{font-size:.875rem}.links{gap:8px 18px}
+label{display:block;font-weight:700;font-size:.94rem}input,select{width:100%;min-width:0}label input,label select{display:block;margin-top:4px}
+.amounts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:9px}
+.hint,small{color:var(--muted);font-size:.85rem;font-weight:400}.hint{margin-top:5px}
+#error{color:#9d2a1b;font-size:.88rem;font-weight:700;margin-top:6px}[aria-invalid=true]{border-color:#9d2a1b}#check{width:100%;margin-top:9px}
+#result{margin-top:12px;padding:11px 13px;min-height:52px;border-radius:10px;background:#f0f5fb;font-size:.92rem}
+#result[data-state=over]{background:#fff0e7}#result[data-state=within]{background:#e8f5ee}#result strong{color:#125b4e}#result[data-state=over] strong{color:#96390e}
+.ratio{font-size:1.5rem;font-weight:800;line-height:1.28;margin:2px 0 3px}#apply{margin-top:7px}
+.coach{display:flex;flex-direction:column}#history{flex:1 1 235px;min-height:150px;max-height:350px;overflow:auto;padding:10px;background:#eff5f9;border-radius:10px;display:flex;flex-direction:column;gap:8px}
+#history div{max-width:95%;padding:9px 11px;border-radius:9px;font-size:.94rem;overflow-wrap:anywhere}.reply{background:white;align-self:flex-start;border:1px solid var(--line)}.mine{background:#dcecf6;align-self:flex-end}#history strong{font-size:.85rem}
+#chat{display:flex;gap:6px;margin-top:9px}#chat button{white-space:nowrap}
+#sources{border-top:1px solid #c4d5df;margin:18px 0 25px;padding-top:13px}#sources p,.links{font-size:.9rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}[hidden]{display:none!important}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.wrap{width:calc(100% - 30px)}.intro{padding:21px 0 17px}.panel{padding:15px}}
+@media(max-width:360px){.amounts{grid-template-columns:1fr}#chat{flex-wrap:wrap}}</style></head>
+<body>
+<header><div class="wrap nav"><a href="./">연금 KDA 데모 홈</a><a href="#sources">판정 기준</a></div></header>
+<main class="wrap">
+<div class="intro"><p class="eyebrow">DC형 · IRP · 연금저축펀드</p><h1>연금계좌 위험자산 한도 점검</h1><p>예시 계좌를 불러오거나 금액을 입력해 비중과 조정액을 확인하세요.</p></div>
+<div class="grid">
+<section class="panel" aria-labelledby="calc-title">
+<h2 id="calc-title">계좌 시뮬레이터</h2>
+<div class="choices" aria-label="예시 계좌"><button type="button" data-case="irp">IRP 75% 예시</button><button type="button" data-case="dc">DC형 70% 예시</button><button type="button" data-case="savings">연금저축 75% 예시</button></div>
+<form id="calc" novalidate>
+<label>계좌 유형<select id="account"><option value="irp">개인형퇴직연금 IRP</option><option value="dc">확정기여형 퇴직연금 DC</option><option value="savings">연금저축펀드</option></select></label>
+<div class="amounts"><label>총 적립금 <small>만원</small><input id="total" autocomplete="off" inputmode="numeric" aria-describedby="hint error"></label><label>일반 위험자산 <small>만원</small><input id="risk" autocomplete="off" inputmode="numeric" aria-describedby="hint error"></label></div>
+<p id="hint" class="hint">만원 단위 정수로 입력하세요. 상품 분류와 예외 적용은 금융회사에서 확인할 수 있습니다.</p><p id="error" role="alert" hidden></p><button type="submit" class="primary" id="check">한도 점검</button>
+</form>
+<div id="result" aria-live="polite" aria-atomic="true"></div><button type="button" id="apply" hidden>조정 예시 적용</button><p id="adjusted" class="hint" role="status" hidden></p>
+</section>
+<section class="panel coach" aria-labelledby="chat-title">
+<h2 id="chat-title">연금 챗봇</h2><p class="hint">규칙과 계산 결과를 설명합니다.</p>
+<div class="choices" aria-label="추천 질문"><button type="button" data-prompt="왜 70%인가요?">70% 기준</button><button type="button" data-prompt="계좌별 규칙 차이는 무엇인가요?">계좌 비교</button><button type="button" data-prompt="지금 결과를 설명해 주세요">내 결과 설명</button></div>
+<div id="history" role="log" aria-label="챗봇 대화" tabindex="0"><div class="reply"><strong>연금 챗봇</strong><p>추천 질문을 누르거나 궁금한 점을 직접 입력해 보세요.</p></div></div>
+<form id="chat"><label class="sr" for="question">연금 질문</label><input id="question" maxlength="120" autocomplete="off" placeholder="예: 몇 만원을 줄여야 하나요?" required><button type="submit" class="primary">질문 보내기</button></form>
+<p class="hint">수업용 규칙 기반 챗봇 · 입력값은 이 화면에서만 사용됩니다.</p>
+</section>
+</div>
+<section id="sources" aria-labelledby="source-title"><h2 id="source-title">판정 기준과 적용 범위</h2><p>DC형·IRP 일반 위험자산의 기본 한도를 모의 적용합니다. 개별 ETF의 적격성, 적격 TDF·사전지정운용방법 등 예외와 실제 금융사 취급 여부는 금융회사에서 확인해야 합니다.</p>
+<div class="links"><a href="https://www.law.go.kr/행정규칙/퇴직연금감독규정" target="_blank" rel="noopener noreferrer">퇴직연금감독규정 제12조</a><a href="https://truefriend.com/pension/nwInvestment/PersonalPensionGuid.jsp" target="_blank" rel="noopener noreferrer">한국투자증권 연금저축 안내</a><a href="https://github.com/jyleo2k2/KDA-securities" target="_blank" rel="noopener noreferrer">원본 KDA 연금 코파일럿</a></div></section>
+</main><script>'use strict';
+function calculate(account, totalText, riskText) {
+  const integer = /^\d{1,9}$/;
+  const total = Number(totalText);
+  const risk = Number(riskText);
+  if (!integer.test(totalText) || total < 1) {
+    return { field: 'total', error: '총 적립금은 1~999,999,999 사이 정수로 입력하세요.' };
+  }
+  if (!integer.test(riskText) || risk > total) {
+    return { field: 'risk', error: '일반 위험자산은 0부터 총 적립금까지 정수로 입력하세요.' };
+  }
+  const cross = 10 * risk - 7 * total;
+  const rounded = (risk * 100 / total).toFixed(2);
+  let percent = rounded + '%';
+  if (rounded === '70.00' && cross !== 0) percent = cross > 0 ? '70% 초과' : '70% 미만';
+  if (account === 'savings') return { state: 'exempt', percent };
+  const cap = Math.floor(7 * total / 10);
+  return { state: risk > cap ? 'over' : 'within', percent, cap, gap: Math.abs(risk - cap) };
+}
+
+function money(value) {
+  return value.toLocaleString('ko-KR') + '만원';
+}
+
+function describe(value) {
+  if (value.state === 'exempt') return '연금저축펀드는 동일한 70% 총량 규칙의 적용 대상이 아닙니다. 개별 상품의 편입 가능 여부는 금융회사에서 확인하세요.';
+  const cap = '만원 단위 허용액은 ' + money(value.cap) + '입니다. ';
+  if (value.state === 'over') return cap + '총액을 유지하면서 일반 위험자산을 최소 ' + money(value.gap) + ' 줄인 구성을 비교해 보세요.';
+  return cap + '일반 위험자산 한도까지 여유는 ' + money(value.gap) + '입니다.';
+}
+
+function answer(value, question) {
+  if (/매수|매도|주문|사야|팔아|수익률|종목.*추천|etf.*추천/i.test(question)) {
+    return ['상품 추천, 주문, 수익률 예측은 지원하지 않아요. 계좌별 기준이나 현재 결과를 물어보세요.', false];
+  }
+  if (/차이|비교|연금저축|계좌별/.test(question)) {
+    return ['DC형·IRP에는 일반 위험자산 70% 기본 한도를 적용해요. 연금저축펀드는 이 총량 규칙의 적용 대상이 아니며 편입 가능 상품은 별도 확인이 필요해요.', true];
+  }
+  if (/70\s*%|한도.*기준/.test(question)) {
+    return ['DC형·IRP의 일반 위험자산 금액을 총 적립금으로 나눠 70%와 비교해요. 만원 단위 허용액은 총 적립금의 70%에서 소수점 아래를 버려 계산해요.', true];
+  }
+  if (/결과|조정|초과|줄|비중|얼마|여유/.test(question)) {
+    if (!value) return ['현재 입력에 대한 판정이 없어요. 유효한 값을 입력하고 한도 점검을 눌러 주세요.', false];
+    return ['현재 위험자산 비중은 ' + value.percent + '입니다. ' + describe(value), true];
+  }
+  return ['지원하는 주제는 70% 기준, 계좌별 차이, 현재 결과예요. 추천 질문으로 다시 시작해 보세요.', false];
+}
+
+const $ = id => document.getElementById(id);
+const type = $('account');
+const total = $('total');
+const risk = $('risk');
+const result = $('result');
+const error = $('error');
+const apply = $('apply');
+const adjusted = $('adjusted');
+const historyBox = $('history');
+const question = $('question');
+const examples = { irp: '750', dc: '700', savings: '750' };
+const buttons = [...document.querySelectorAll('[data-case]')];
+let latest = null;
+
+function showSelection(selection) {
+  buttons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.case === selection)));
+}
+
+function clearError() {
+  error.hidden = true;
+  total.removeAttribute('aria-invalid');
+  risk.removeAttribute('aria-invalid');
+}
+
+function pending(message) {
+  latest = null;
+  apply.hidden = true;
+  adjusted.hidden = true;
+  result.dataset.state = 'pending';
+  result.textContent = message;
+}
+
+function line(text, tag = 'p', className = '') {
+  const element = document.createElement(tag);
+  element.textContent = text;
+  element.className = className;
+  return element;
+}
+
+function check() {
+  clearError();
+  adjusted.hidden = true;
+  const value = calculate(type.value, total.value.trim(), risk.value.trim());
+  if (value.error) {
+    pending('유효한 금액을 입력하면 판정할 수 있습니다.');
+    error.textContent = value.error;
+    error.hidden = false;
+    $(value.field).setAttribute('aria-invalid', 'true');
+    $(value.field).focus();
+    return;
+  }
+  latest = value;
+  result.dataset.state = value.state;
+  const label = { over: '한도 초과', within: '한도 이내', exempt: '70% 규칙 적용 대상 아님' }[value.state];
+  result.replaceChildren(line(label, 'strong'), line('위험자산 비중 ' + value.percent, 'p', 'ratio'), line(describe(value)));
+  apply.hidden = value.state !== 'over';
+}
+
+function load(account) {
+  type.value = account;
+  total.value = '1000';
+  risk.value = examples[account];
+  showSelection(account);
+  check();
+}
+
+function add(speaker, text, source = false) {
+  const item = document.createElement('div');
+  item.className = speaker === '나' ? 'mine' : 'reply';
+  item.append(line(speaker, 'strong'), line(text));
+  if (source) {
+    const link = line('판정 기준 보기', 'a');
+    link.href = '#sources';
+    item.append(link);
+  }
+  historyBox.append(item);
+  historyBox.scrollTop = historyBox.scrollHeight;
+}
+
+function ask(text) {
+  const message = text.trim();
+  if (!message) return;
+  add('나', message);
+  add('연금 챗봇', ...answer(latest, message));
+  question.value = '';
+}
+
+$('calc').addEventListener('submit', event => {
+  event.preventDefault();
+  check();
+});
+$('calc').addEventListener('input', () => {
+  clearError();
+  showSelection('');
+  pending('입력이 바뀌었습니다. 한도 점검을 눌러 새 결과를 확인하세요.');
+});
+buttons.forEach(button => button.addEventListener('click', () => load(button.dataset.case)));
+apply.addEventListener('click', () => {
+  if (latest?.state !== 'over') return;
+  const gap = latest.gap;
+  risk.value = String(latest.cap);
+  showSelection('');
+  check();
+  adjusted.hidden = false;
+  adjusted.textContent = '일반 위험자산을 ' + money(gap) + ' 줄인 경우로 다시 계산했습니다.';
+  $('check').focus();
+});
+document.querySelectorAll('[data-prompt]').forEach(button => button.addEventListener('click', () => ask(button.dataset.prompt)));
+$('chat').addEventListener('submit', event => {
+  event.preventDefault();
+  ask(question.value);
+});
+load('irp');</script></body></html>
